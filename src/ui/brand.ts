@@ -1,11 +1,31 @@
 /**
- * Just brand marks (from justos.dev): the 13×13 app icon and the 7-row pixel alphabet
+ * Just brand marks: the app icon and the 7-row pixel alphabet
  * used by the JustOS wordmark. J, u, s, t, O, S are copied from the JustOS logo;
  * C, d, e and "-" are drawn in the same style.
  */
 
-/** '#' = paper, 'O' = orange, '.' = ink. */
-export const ICON = ['.............','.............','.............','.#####..OOOO.','....#..O.....','....#..O.....','....#..O.....','....#..O.....','.#..#..O.....','..##....OOOO.','.............','.............','.............'];
+/**
+ * The just-Code app icon, 16×16: the Code symbol of the just brand (three squares in a
+ * prompt chevron and the orange circle as the cursor) on an ink tile. '#' = paper, 'O' = orange, '.' = ink.
+ */
+export const ICON = [
+  '................',
+  '.####...........',
+  '.####...........',
+  '.####...........',
+  '.####...........',
+  '................',
+  '......####......',
+  '......####......',
+  '......####......',
+  '......####......',
+  '................',
+  '.####.......OO..',
+  '.####......OOOO.',
+  '.####......OOOO.',
+  '.####.......OO..',
+  '................',
+];
 
 export const GLYPHS: Record<string, string[]> = {
   J: ['#####', '...#.', '...#.', '...#.', '...#.', '#..#.', '.##..'],

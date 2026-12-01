@@ -36,7 +36,7 @@ function PixelGrid({ grid }: { grid: Px[][] }) {
 
 const colorOf = (ch: string, ink: Px): Px => (ch === '#' ? C.white : ch === 'O' ? C.orange : ink);
 
-/** The 13×13 Just app icon. `reveal` draws it diagonally (pixels with x+y <= reveal). */
+/** The 16×16 just-Code app icon. `reveal` draws it diagonally (pixels with x+y <= reveal). */
 export function Icon({ reveal = Infinity }: { reveal?: number }) {
   const grid = ICON.map((row, y) =>
     [...row].map((ch, x) => (x + y <= reveal ? colorOf(ch, C.black) : C.black)),
