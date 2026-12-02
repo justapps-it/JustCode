@@ -1,0 +1,187 @@
+/* Just UI on the just-Code site: the dark Just palette, Inter for prose and
+   IBM Plex Mono for code, a framed bar of joined round pieces in the header,
+   pills for actions and round cards. Loaded after each page's own styles. */
+:root,
+:root[data-theme='dark'],
+:root[data-theme='light'] {
+  --paper: #0c0c0f;
+  --ink: #fff;
+  --muted: rgba(255, 255, 255, 0.65);
+  --rule: rgba(255, 255, 255, 0.1);
+  --soft: #26262c;
+  --card: #1a1a1f;
+  --piece: #26262c;
+  --piece-hover: #303037;
+  --term: #141418;
+  --termline: rgba(255, 255, 255, 0.08);
+  --sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    --paper: #0c0c0f;
+    --ink: #fff;
+    --muted: rgba(255, 255, 255, 0.65);
+    --rule: rgba(255, 255, 255, 0.1);
+    --soft: #26262c;
+    --term: #141418;
+    --termline: rgba(255, 255, 255, 0.08);
+  }
+}
+body {
+  font-family: var(--sans);
+  font-size: 16px;
+}
+a:hover {
+  color: inherit;
+}
+
+/* header */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  border-bottom: 0;
+  padding: 12px 0;
+  background: linear-gradient(var(--paper) 60%, transparent);
+  font-size: 15px;
+}
+.top .id {
+  white-space: nowrap;
+  gap: 10px;
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+.top .id img {
+  width: 36px;
+  height: 36px;
+}
+.top nav {
+  gap: 3px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--rule);
+  color: var(--ink);
+}
+.top nav a {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 6px;
+  background: var(--piece);
+  font-weight: 600;
+  transition: background 0.3s var(--ease);
+}
+.top nav a:hover {
+  background: var(--piece-hover);
+}
+.top nav a:first-child { border-radius: 999px 6px 6px 999px; }
+.top nav a:last-child { border-radius: 6px 999px 999px 6px; }
+@media (max-width: 560px) {
+  .top nav a { padding: 0 12px; }
+}
+
+/* hero */
+.lede {
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.cmd {
+  border: 0;
+  border-radius: 999px;
+  background: var(--piece);
+  overflow: hidden;
+  gap: 3px;
+}
+.cmd code {
+  padding: 14px 20px;
+  font-family: var(--text);
+}
+.cmd button {
+  border: 0;
+  margin: 4px;
+  border-radius: 999px;
+  background: #fff;
+  color: #000;
+  font-family: var(--sans);
+  font-weight: 600;
+  padding: 0 20px;
+}
+.cmd button:hover {
+  background: #e9e9ee;
+}
+.term {
+  border-radius: 28px;
+  overflow: hidden;
+  border: 1px solid var(--termline);
+}
+.term pre,
+.diagram,
+pre.block,
+code.i {
+  font-family: var(--text);
+}
+code.i {
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+pre.block {
+  border-radius: 20px;
+}
+
+/* man sections become round cards */
+.sec {
+  border-top: 0;
+  margin-top: 12px;
+  padding: 32px;
+  border-radius: 28px;
+  background: var(--card);
+}
+@media (max-width: 760px) {
+  .sec { padding: 24px 20px; }
+}
+.sec > h2 {
+  font-family: var(--text);
+  color: var(--orange);
+}
+table th {
+  border-bottom-color: var(--rule);
+}
+
+/* downloads: joined pieces, white for this computer */
+.dl {
+  gap: 3px;
+}
+.dl .btn {
+  border: 0;
+  border-radius: 6px;
+  background: var(--piece);
+  transition: background 0.3s var(--ease);
+}
+.dl .btn:hover {
+  background: var(--piece-hover);
+}
+.dl .btn:first-child { border-radius: 22px 6px 6px 22px; }
+.dl .btn:last-child { border-radius: 6px 22px 22px 6px; }
+.dl .btn.me {
+  background: #fff;
+  color: #000;
+}
+.dl .btn.me span {
+  color: #000;
+}
+.dl .btn.me:hover {
+  background: #e9e9ee;
+  color: #000;
+}
+.shot {
+  border: 0;
+  border-radius: 20px;
+  overflow: hidden;
+}
+.foot {
+  border-top: 0;
+}
