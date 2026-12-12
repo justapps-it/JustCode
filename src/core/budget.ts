@@ -35,6 +35,7 @@ export function pricing(cfg: Config, ref: ModelRef): Pricing {
   const own = cfg.prices?.[fmtRef(ref)];
   if (own) return own.in === 0 && own.out === 0 ? { kind: 'free', why: 'your price' } : { kind: 'priced', price: own };
   if (ref.provider === 'custom') return { kind: 'free', why: 'local' };
+  if (ref.provider === 'antigravity') return { kind: 'free', why: 'Antigravity plan' };
   if (cfg.freeTier?.includes(ref.provider)) return { kind: 'free', why: 'free tier' };
   const p = knownPrice(ref.provider, ref.model);
   if (p) return p.in === 0 && p.out === 0 ? { kind: 'free', why: 'free model' } : { kind: 'priced', price: p };

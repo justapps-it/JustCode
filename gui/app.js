@@ -740,7 +740,7 @@ $('setup').addEventListener('keydown', (e) => {
 
 
 /* ---------- models dialog ---------- */
-const PROVIDERS = ['gemini', 'groq', 'openrouter', 'openai', 'custom'];
+const PROVIDERS = ['gemini', 'groq', 'openrouter', 'openai', 'custom', 'antigravity']; // antigravity: sub-agents only
 const M = { orchestrator: null, subagent: null };
 function splitRef(ref) {
   const i = String(ref).indexOf(':');

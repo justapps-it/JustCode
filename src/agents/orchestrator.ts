@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events';
 import { fmtRef, parseModelRef, type Config, type ModelRef } from '../config.js';
 import { createProvider } from '../providers/index.js';
+import { AntigravityProvider } from '../providers/antigravity.js';
 import type { Message } from '../providers/types.js';
 import { TOOLS, shellInfo, type PermissionRequest, type ToolContext } from '../tools/index.js';
 import { runLoop, type LoopTool } from './loop.js';
@@ -176,7 +177,13 @@ export class Orchestrator extends EventEmitter {
         const { id, spec, ref } = jobs[i];
         this.emitEv({ type: 'agent:start', id });
         try {
-          const provider = createProvider(cfg, ref.provider);
+          const provider = createProvider(cfg, ref.provider, this.o.cwd);
+          if (provider instanceof AntigravityProvider) {
+            const report = await this.runAntigravity(provider, id, spec, ref.model, signal);
+            this.emitEv({ type: 'agent:done', id, result: report });
+            results[i] = { agent: spec.name, ok: true, report };
+            continue;
+          }
           const report = await runLoop({
             provider,
             model: ref.model,
@@ -205,6 +212,23 @@ export class Orchestrator extends EventEmitter {
     return results;
   }
 
+  /** A sub-agent run by the Antigravity CLI over ACP: it uses its own tools, we relay its permission requests. */
+  private async runAntigravity(provider: AntigravityProvider, id: string, spec: { name: string; task: string }, model: string, signal: AbortSignal): Promise<string> {
+    const cfg = this.o.getConfig();
+    const r = await provider.runTask({
+      cwd: this.o.cwd,
+      model,
+      signal,
+      prompt: `${SUB_SYSTEM(this.o.cwd, spec.name)}\n\nTASK:\n${spec.task}`,
+      onTool: (kind, title) => this.emitEv({ type: 'agent:tool', id, name: kind, summary: title }),
+      requestPermission: (p) =>
+        this.o.requestPermission({ agent: `${spec.name} (antigravity)`, tool: p.kind ?? 'antigravity', summary: p.title, detail: p.detail }),
+    });
+    if (cfg.showThinking && r.thinking) this.emitEv({ type: 'agent:reasoning', id, text: r.thinking });
+    if (r.stopReason === 'cancelled') throw new Error('Interrupted');
+    return r.text || `(antigravity finished: ${r.stopReason}, no report)`;
+  }
+
   /** Runs one user turn. Returns the orchestrator's final answer. */
   async send(userText: string): Promise<string> {
     const cfg = this.o.getConfig();
@@ -227,7 +251,9 @@ export class Orchestrator extends EventEmitter {
     else if (this.history[0].role === 'system') this.history[0] = { role: 'system', content: system };
     this.history.push({ role: 'user', content: userText });
     try {
-      const provider = createProvider(cfg, cfg.orchestrator.provider);
+      if (cfg.orchestrator.provider === 'antigravity')
+        throw new Error('Antigravity runs only as a sub-agent: choose another orchestrator with /model orchestrator <provider:model>.');
+      const provider = createProvider(cfg, cfg.orchestrator.provider, this.o.cwd);
       return await runLoop({
         provider,
         model: cfg.orchestrator.model,

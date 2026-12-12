@@ -109,6 +109,16 @@ Scegli i modelli:
 
 L'orchestratore può anche scegliere un modello diverso per ogni singolo sub-agente (campo `model` di `spawn_agents`).
 
+### Antigravity (sperimentale, solo sub-agenti)
+
+just-Code può affidare compiti alla **CLI ufficiale di Google Antigravity**, che consuma la quota del tuo piano. just-Code non tocca le credenziali di Antigravity. Avvia la CLI come processo e le parla con l'Agent Client Protocol (ACP, `agy acp`).
+
+1. Installa la CLI di Antigravity e fai il login una volta dal terminale.
+2. `/antigravity on` (oppure `/antigravity <comando>` se il comando non è `agy acp`; anche `JUST_CODE_AGY_COMMAND`).
+3. L'orchestratore (un altro provider) può ora assegnare compiti ad `antigravity:default`, oppure: `/model sub antigravity:default`.
+
+Antigravity lavora con i suoi strumenti. Le sue richieste di permesso passano dalla conferma di just-Code (o da TURBO). Non può fare da orchestratore. I modelli disponibili: `/models antigravity`. Prima di usarlo controlla i termini di Antigravity per il tuo piano.
+
 ## Permessi e ⚡ TURBO
 
 Di default, prima di **scrivere o modificare file** e di **eseguire comandi shell**, just-Code chiede conferma:
@@ -140,6 +150,7 @@ Da dove arrivano i prezzi (in USD per 1M token): **OpenRouter** li pubblica e ju
 | `/google-client <id> <secret> [project]` | client OAuth |
 | `/key <provider> <key>` | salva una API key |
 | `/baseurl <provider> <url>` | endpoint compatibile OpenAI |
+| `/antigravity [on\|off\|<comando>]` | usa la CLI di Antigravity per i sub-agenti |
 | `/model <orchestrator\|sub> <provider:model>` | cambia modello |
 | `/budget [free\|0.25\|off]` | budget per richiesta (senza argomento: slider) |
 | `/auto [on\|off]` | l'orchestratore sceglie il modello dei sub-agenti |

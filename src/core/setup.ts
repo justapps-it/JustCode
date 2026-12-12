@@ -1,5 +1,6 @@
 import {
   DEFAULT_BASE_URLS,
+  antigravityCommand,
   providerSettings,
   type Config,
   type ModelRef,
@@ -103,6 +104,8 @@ export const presetById = (id: string) => PRESETS.find((p) => p.id === id);
 /** True when the orchestrator's provider has some usable credential. */
 export function hasCredentials(cfg: Config, provider: ProviderId = cfg.orchestrator.provider): boolean {
   if (provider === 'custom') return true;
+  // Antigravity signs in through its own CLI: "credentials" = enabled with /antigravity
+  if (provider === 'antigravity') return antigravityCommand(cfg) !== null;
   if (providerSettings(cfg, provider).apiKey) return true;
   return provider === 'gemini' && isGoogleLoggedIn() && !!(cfg.google.quotaProject ?? process.env.GOOGLE_CLOUD_QUOTA_PROJECT);
 }

@@ -132,6 +132,37 @@ assert.deepEqual(splitThink('half reasoning</think>Done'), { text: 'Done', think
   assert.equal(new BudgetTracker(null).exceeded, false);
 }
 
+// --- Antigravity over ACP (fake CLI) ---
+{
+  const { AntigravityProvider, splitCommand, pickOption } = await import('../dist/providers/antigravity.js');
+  const { pricing } = await import('../dist/core/budget.js');
+  const { antigravityCommand } = await import('../dist/config.js');
+  assert.deepEqual(splitCommand('"C:\\Program Files\\agy.exe" acp'), ['C:\\Program Files\\agy.exe', 'acp']);
+  assert.equal(pickOption([{ optionId: 'a', kind: 'allow_always' }, { optionId: 'r', kind: 'reject_once' }], true), 'a');
+  assert.equal(antigravityCommand(defaultConfig()), null);
+  assert.equal(antigravityCommand({ ...defaultConfig(), providers: { antigravity: {} } }), 'agy acp');
+  assert.equal(pricing(defaultConfig(), { provider: 'antigravity', model: 'default' }).kind, 'free');
+  const fake = `"${process.execPath}" "${path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), 'fixtures', 'fake-acp.mjs')}"`;
+  const agy = new AntigravityProvider(fake, cwd);
+  assert.deepEqual((await agy.listModels()).map((m) => m.id), ['default', 'agy-fast', 'agy-pro']);
+  const tools = [];
+  const perms = [];
+  const r = await agy.runTask({
+    cwd, model: 'agy-pro', prompt: 'TASK:\nfix a.txt',
+    onTool: (k, t) => tools.push(`${k}:${t}`),
+    requestPermission: async (p) => (perms.push(p.title), true),
+  });
+  assert.equal(r.text, 'model=agy-pro edited fix a.txt');
+  assert.equal(r.thinking, 'thinking…');
+  assert.deepEqual(tools, ['edit:Edit a.txt']);
+  assert.deepEqual(perms, ['Edit a.txt']);
+  const denied = await agy.runTask({ cwd, model: 'default', prompt: 'TASK:\nx', requestPermission: async () => false });
+  assert.match(denied.text, /denied x$/);
+  await assert.rejects(() => agy.runTask({ cwd, model: 'nope', prompt: 'x' }), /cannot use model "nope"/);
+  await assert.rejects(() => agy.chat('default', [{ role: 'user', content: 'hi' }], [{ name: 't', description: '', parameters: { type: 'object' } }]), /only run as a sub-agent/);
+  await assert.rejects(() => new AntigravityProvider('definitely-not-a-cli-xyz acp', cwd).listModels(), /not found|exited/);
+}
+
 // --- Google Cloud project picker helpers (fetch mocked) ---
 {
   const { CONFIG_DIR } = await import('../dist/config.js');

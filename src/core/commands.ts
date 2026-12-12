@@ -6,6 +6,7 @@ import { googleAccount, googleLogin, googleLogout, isGoogleLoggedIn } from '../a
 import {
   CONFIG_FILE,
   PROVIDER_IDS,
+  antigravityCommand,
   fmtRef,
   googleOAuth,
   parseModelRef,
@@ -40,6 +41,7 @@ export const COMMANDS: CommandSpec[] = [
   { name: '/project', args: '[project-id]', desc: 'pick the Google Cloud project billed with the Google login' },
   { name: '/logout', desc: 'sign out of Google' },
   { name: '/google-client', args: '<client_secret.json>', desc: 'use your own Google OAuth client' },
+  { name: '/antigravity', args: '[on|off|<command>]', desc: 'use the Antigravity CLI (your plan) for sub-agents' },
   { name: '/baseurl', args: '<provider> <url>', desc: 'custom OpenAI-compatible endpoint' },
   { name: '/clear', desc: 'clear the conversation' },
   { name: '/exit', desc: 'quit' },
@@ -68,11 +70,11 @@ export interface CommandHost {
 export const helpText = () => COMMANDS.map((c) => `${(c.name + (c.args ? ' ' + c.args : '')).padEnd(38)} ${c.desc}`).join('\n');
 
 export function statusText(cfg: Config, cwd: string): string {
-  const keys = PROVIDER_IDS.map((p) => `${p}:${providerSettings(cfg, p).apiKey ? '✔' : '·'}`).join('  ');
+  const keys = PROVIDER_IDS.filter((p) => p !== 'antigravity').map((p) => `${p}:${providerSettings(cfg, p).apiKey ? '✔' : '·'}`).join('  ');
   return (
     `orchestrator  ${fmtRef(cfg.orchestrator)}\nsub-agents    ${fmtRef(cfg.subagent)}  (max ${cfg.maxParallel} parallel)\n` +
     `google login  ${isGoogleLoggedIn() ? `✔ ${googleAccount() ?? ''}` : '✘'}  project ${googleOAuth(cfg).quotaProject ?? '—'}\n` +
-    `api keys      ${keys}\nturbo         ${cfg.turbo ? 'ON ⚡' : 'off'}\nthinking      ${cfg.showThinking ? 'shown' : 'hidden'}\nbudget        ${fmtBudget(cfg.budget)} · sub-agent models: ${cfg.autoSubModels ? 'picked by the orchestrator' : 'fixed'}\nworkspace     ${cwd}\nconfig        ${CONFIG_FILE}`
+    `api keys      ${keys}\nantigravity   ${antigravityCommand(cfg) ?? 'off'}\nturbo         ${cfg.turbo ? 'ON ⚡' : 'off'}\nthinking      ${cfg.showThinking ? 'shown' : 'hidden'}\nbudget        ${fmtBudget(cfg.budget)} · sub-agent models: ${cfg.autoSubModels ? 'picked by the orchestrator' : 'fixed'}\nworkspace     ${cwd}\nconfig        ${CONFIG_FILE}`
   );
 }
 
@@ -177,10 +179,30 @@ export async function runCommand(line: string, h: CommandHost): Promise<void> {
     }
     case '/key': {
       const p = args[0] as ProviderId;
-      if (!PROVIDER_IDS.includes(p) || !args[1]) return h.say(`Usage: /key <${PROVIDER_IDS.join('|')}> <api_key>`, 'error');
+      if (p === 'antigravity') return h.say('Antigravity needs no key: sign in to its CLI, then /antigravity on.', 'error');
+      if (!PROVIDER_IDS.includes(p) || !args[1]) return h.say(`Usage: /key <${PROVIDER_IDS.filter((x) => x !== 'antigravity').join('|')}> <api_key>`, 'error');
       h.setConfig({ ...cfg, providers: { ...cfg.providers, [p]: { ...cfg.providers[p], apiKey: args[1] } } });
       clearModelCache(p);
       return h.say(`✔ API key for ${p} saved in ${CONFIG_FILE}`, 'ok');
+    }
+    case '/antigravity': {
+      const arg = args.join(' ').trim();
+      if (arg === 'off') {
+        const { antigravity: _drop, ...providers } = cfg.providers;
+        const subagent = cfg.subagent.provider === 'antigravity' ? { provider: cfg.orchestrator.provider, model: cfg.orchestrator.model } : cfg.subagent;
+        h.setConfig({ ...cfg, providers, subagent });
+        clearModelCache('antigravity');
+        return h.say('Antigravity off.', 'info');
+      }
+      if (!arg && antigravityCommand(cfg)) return h.say(`Antigravity on: ${antigravityCommand(cfg)}  (/antigravity off to disable)`);
+      const command = !arg || arg === 'on' ? cfg.providers.antigravity?.command : arg;
+      h.setConfig({ ...cfg, providers: { ...cfg.providers, antigravity: command ? { command } : {} } });
+      clearModelCache('antigravity');
+      return h.say(
+        `✔ Antigravity on (${command ?? 'agy acp'}). The orchestrator can now give tasks to antigravity:default, ` +
+          'or make it the default with /model sub antigravity:default. Install the Antigravity CLI and sign in to it first; usage counts against your plan.',
+        'ok',
+      );
     }
     case '/baseurl': {
       const p = args[0] as ProviderId;

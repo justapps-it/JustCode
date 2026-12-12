@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-export type ProviderId = 'gemini' | 'groq' | 'openrouter' | 'openai' | 'custom';
-export const PROVIDER_IDS: ProviderId[] = ['gemini', 'groq', 'openrouter', 'openai', 'custom'];
+export type ProviderId = 'gemini' | 'groq' | 'openrouter' | 'openai' | 'custom' | 'antigravity';
+export const PROVIDER_IDS: ProviderId[] = ['gemini', 'groq', 'openrouter', 'openai', 'custom', 'antigravity'];
 
 export interface ModelRef {
   provider: ProviderId;
@@ -13,6 +13,8 @@ export interface ModelRef {
 export interface ProviderSettings {
   apiKey?: string;
   baseUrl?: string;
+  /** antigravity: the command that starts the CLI's ACP server (default "agy acp"). */
+  command?: string;
 }
 
 export interface GoogleOAuthSettings {
@@ -63,6 +65,7 @@ export const DEFAULT_BASE_URLS: Record<ProviderId, string> = {
   openrouter: 'https://openrouter.ai/api/v1',
   openai: 'https://api.openai.com/v1',
   custom: 'http://localhost:11434/v1',
+  antigravity: '',
 };
 
 export const SUGGESTED_MODELS: Record<ProviderId, string[]> = {
@@ -71,6 +74,7 @@ export const SUGGESTED_MODELS: Record<ProviderId, string[]> = {
   openrouter: ['google/gemini-2.5-pro', 'anthropic/claude-sonnet-4.5', 'deepseek/deepseek-chat'],
   openai: ['gpt-4.1', 'gpt-4.1-mini'],
   custom: ['llama3.1'],
+  antigravity: ['default'],
 };
 
 const ENV_KEYS: Record<ProviderId, string[]> = {
@@ -79,6 +83,7 @@ const ENV_KEYS: Record<ProviderId, string[]> = {
   openrouter: ['OPENROUTER_API_KEY'],
   openai: ['OPENAI_API_KEY'],
   custom: ['JUST_CODE_CUSTOM_API_KEY'],
+  antigravity: [],
 };
 
 export function defaultConfig(): Config {
@@ -141,6 +146,14 @@ export function providerSettings(cfg: Config, id: ProviderId): Required<Pick<Pro
     apiKey: s.apiKey ?? envKey,
     baseUrl: s.baseUrl ?? envBase ?? DEFAULT_BASE_URLS[id],
   };
+}
+
+/** The command that starts Antigravity's ACP server, or null when Antigravity is not enabled. */
+export function antigravityCommand(cfg: Config): string | null {
+  const env = process.env.JUST_CODE_AGY_COMMAND;
+  const own = cfg.providers.antigravity;
+  if (!own && !env && cfg.subagent.provider !== 'antigravity') return null;
+  return own?.command || env || 'agy acp';
 }
 
 export function googleOAuth(cfg: Config): GoogleOAuthSettings {
