@@ -1,0 +1,5 @@
+[package]
+name = "justcode"
+title = "JustCode"
+app_id = "it.justapps.code"
+version = "1.0.0"
