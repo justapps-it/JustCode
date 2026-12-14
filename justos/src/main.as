@@ -16,6 +16,8 @@ let VERDE = "#00C853"
 let CARTELLA = "sys:/home/.just"
 let FILE = "sys:/home/.just/code.json"
 let PASSI = 25
+let FILE_CHAT = "sys:/home/.just/code-chat.json"
+let MAX_CHAT = 30
 
 let PROVIDER = [
     {"id": "gemini", "nome": "Google Gemini", "url": "https://generativelanguage.googleapis.com/v1beta/openai", "modelli": ["gemini-flash-latest", "gemini-pro-latest", "gemini-flash-lite-latest"], "chiave": "https://aistudio.google.com/apikey", "nota": "Chiave gratuita da Google AI Studio"},
@@ -42,6 +44,11 @@ let passi = 0
 let in_attesa = nil
 let coda = []
 let sempre = false
+
+# Le chat di prima, la più recente in cima: {titolo, progetto, messaggi,
+# righe}; e quale di loro è quella aperta (-1: una nuova).
+let archivio = []
+let corrente = -1
 
 # ------------------------------------------------------------ impostazioni
 
@@ -166,6 +173,56 @@ fn invia()
     righe.push({"chi": "tu", "testo": q})
     passi = 0
     continua()
+    archivia()
+
+# ------------------------------------------------------------ chat di prima
+
+fn carica_archivio()
+    match fs.read(FILE_CHAT)
+        Ok(t) =>
+            match json.parse(t)
+                Ok(v) => archivio = v
+                Err(e) => archivio = []
+        Err(e) => archivio = []
+
+fn scrivi_archivio()
+    fs.mkdir(CARTELLA)
+    match fs.write(FILE_CHAT, json.stringify(archivio))
+        Ok(v) => nil
+        Err(e) => errore = "Non riesco a salvare la chat: {e}"
+
+# La chat aperta in cima all'archivio, con la prima domanda per titolo.
+fn archivia()
+    if len(righe) == 0
+        return
+    let titolo = righe[0]["testo"]
+    if len(titolo) > 48
+        titolo = slice(titolo, 0, 47) + "…"
+    let c = {"titolo": titolo, "progetto": progetto, "messaggi": messaggi, "righe": righe}
+    if corrente >= 0 and corrente < len(archivio)
+        archivio.remove(corrente)
+    archivio.insert(0, c)
+    if len(archivio) > MAX_CHAT
+        archivio.pop()
+    corrente = 0
+    scrivi_archivio()
+
+fn riapri(i)
+    let c = archivio[i]
+    messaggi = c["messaggi"]
+    righe = c["righe"]
+    progetto = c["progetto"]
+    in_attesa = nil
+    coda = []
+    errore = ""
+    corrente = i
+    pagina = "chat"
+
+fn elimina_chat()
+    if corrente >= 0 and corrente < len(archivio)
+        archivio.remove(corrente)
+        scrivi_archivio()
+    nuova()
 
 # Fa girare il modello finché risponde a parole o chiede un permesso.
 fn continua()
@@ -239,6 +296,7 @@ fn consenti()
     fai(c)
     if esegui_coda()
         continua()
+    archivia()
 
 fn consenti_sempre()
     sempre = true
@@ -256,8 +314,10 @@ fn rifiuta()
         messaggi.push({"role": "tool", "tool_call_id": altra["id"], "content": "Skipped: the user refused an earlier step."})
     coda = []
     continua()
+    archivia()
 
 fn nuova()
+    corrente = -1
     messaggi = []
     righe = []
     in_attesa = nil
@@ -299,12 +359,17 @@ fn nascosta(k)
     return slice(k, 0, 4) + "••••" + slice(k, len(k) - 4)
 
 carica()
+carica_archivio()
 
 view
     window "JustCode" width: 1000, height: 700, accent: "#00C853"
         split
             column width: 260, gap: 10
-                header "JustCode" description: "{provider()["nome"]} · {impostazioni["modello"]}"
+                row gap: 12
+                    image "icon.png" width: 44, height: 44, radius: 11
+                    column gap: 0
+                        label "JustCode" weight: "bold"
+                        label "{provider()["nome"]} · {impostazioni["modello"]}" size: 12, color: "muted"
                 group
                     button "Chat" icon: "message-square", selected: pagina == "chat" -> vai("chat")
                     button "Impostazioni" icon: "settings", selected: pagina == "impostazioni" -> vai("impostazioni")
@@ -312,6 +377,12 @@ view
                 input progetto placeholder: "sys:/home/Progetti/app"
                 button "Apri la cartella" icon: "folder-open", stretch: true -> cambia_progetto()
                 button "Nuova chat" icon: "plus", stretch: true -> nuova()
+                if len(archivio) > 0
+                    section "Chat di prima" trailing: "{len(archivio)}"
+                    scroll height: 260
+                        list style: "compact"
+                            for i in 0..len(archivio)
+                                item archivio[i]["titolo"] icon: "message-square", active: i == corrente -> riapri(i)
                 spacer
                 switch sempre text: "Consenti tutto", description: "Scritture e comandi senza chiedere, fino alla chiusura"
             column gap: 12
@@ -337,6 +408,8 @@ view
                         button "Salva" icon: "check", style: "primary" -> conferma()
                 else
                     header "Chat" description: progetto
+                        if corrente >= 0
+                            button "" icon: "trash-2", tooltip: "Elimina questa chat" -> elimina_chat()
                     if len(righe) == 0
                         empty "Cosa facciamo?" icon: "code", description: "Chiedi di spiegare il progetto, correggere un errore, scrivere un file o avviare i test"
                     scroll height: 430
